@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpyGlass Ecom — Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;900&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #050709;
+    --bg-panel: #0a0d12;
+    --bg-panel2: #0d1117;
+    --bg-card: #111820;
+    --slate: #1a2230;
+    --slate-light: #243040;
+    --border: #1e2d3d;
+    --border-glow: #1e4060;
+    --crimson: #c0142a;
+    --crimson-bright: #ff1a35;
+    --crimson-dim: #6b0a15;
+    --amber: #d4820a;
+    --amber-bright: #ffaa1a;
+    --green: #0aff6e;
+    --green-dim: #056635;
+    --cyan: #00d4ff;
+    --cyan-dim: #004455;
+    --text-primary: #c8d8e8;
+    --text-secondary: #6a8a9a;
+    --text-muted: #3a5060;
+    --text-danger: #ff3350;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Orbitron', monospace;
+    --retro: 'VT323', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-void);
+    color: var(--text-primary);
+    font-family: var(--mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* Scanlines overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Grid noise */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,212,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    position: relative;
+    z-index: 10;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, #080c10 0%, #0d1520 100%);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8), inset 0 -1px 0 rgba(0,212,255,0.1);
+  }
+
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--crimson), var(--cyan), transparent);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    position: relative;
+  }
+
+  .logo-text {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    color: var(--text-primary);
+    text-transform: uppercase;
+  }
+
+  .logo-text span {
+    color: var(--crimson-bright);
+  }
+
+  .logo-sub {
+    font-size: 8px;
+    letter-spacing: 0.3em;
+    color: var(--text-muted);
+    display: block;
+    margin-top: 1px;
+    text-transform: uppercase;
+  }
+
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.1em;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse-green 2s infinite;
+    display: inline-block;
+    margin-right: 6px;
+  }
+
+  .status-dot.red { background: var(--crimson-bright); box-shadow: 0 0 8px var(--crimson-bright); animation: pulse-red 1s infinite; }
+
+  @keyframes pulse-green {
+    0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--green); }
+    50% { opacity: 0.5; box-shadow: 0 0 3px var(--green); }
+  }
+  @keyframes pulse-red {
+    0%, 100% { opacity: 1; box-shadow: 0 0 10px var(--crimson-bright); }
+    50% { opacity: 0.6; box-shadow: 0 0 4px var(--crimson-bright); }
+  }
+
+  .header-clock {
+    font-family: var(--retro);
+    font-size: 20px;
+    color: var(--cyan);
+    letter-spacing: 0.05em;
+  }
+
+  .classification {
+    font-family: var(--display);
+    font-size: 8px;
+    letter-spacing: 0.25em;
+    color: var(--crimson);
+    padding: 3px 10px;
+    border: 1px solid var(--crimson-dim);
+    text-transform: uppercase;
+  }
+
+  /* ─── LAYOUT ─── */
+  .main {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 300px 1fr 320px;
+    grid-template-rows: auto 1fr;
+    gap: 1px;
+    height: calc(100vh - 60px);
+    background: var(--border);
+  }
+
+  /* ─── PANELS ─── */
+  .panel {
+    background: var(--bg-panel);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--bg-panel2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-title {
+    font-family: var(--display);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title .badge {
+    background: var(--crimson-dim);
+    color: var(--crimson-bright);
+    font-size: 8px;
+    padding: 1px 5px;
+    letter-spacing: 0.1em;
+  }
+
+  .panel-body {
+    padding: 16px;
+    height: calc(100% - 41px);
+    overflow-y: auto;
+  }
+
+  .panel-body::-webkit-scrollbar { width: 3px; }
+  .panel-body::-webkit-scrollbar-track { background: var(--bg-void); }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border-glow); }
+
+  /* ─── LEFT PANEL: CONTROL CENTER ─── */
+  .control-panel {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .control-panel .panel-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field-label {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .field-input {
+    background: var(--bg-void);
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 8px 10px;
+    outline: none;
+    width: 100%;
+    letter-spacing: 0.05em;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .field-input::placeholder { color: var(--text-muted); }
+
+  .field-input:focus {
+    border-color: var(--cyan-dim);
+    box-shadow: 0 0 10px rgba(0,212,255,0.1), inset 0 0 10px rgba(0,212,255,0.02);
+  }
+
+  .field-select {
+    background: var(--bg-void);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 8px 10px;
+    outline: none;
+    width: 100%;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236a8a9a'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+
+  .deploy-btn {
+    background: linear-gradient(135deg, #1a0508, #2a0810);
+    border: 1px solid var(--crimson);
+    color: var(--crimson-bright);
+    font-family: var(--display);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    padding: 12px 16px;
+    text-transform: uppercase;
+    cursor: pointer;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+
+  .deploy-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(192,20,42,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .deploy-btn:hover {
+    background: linear-gradient(135deg, #2a0810, #3d0e1a);
+    box-shadow: 0 0 20px rgba(192,20,42,0.3), inset 0 0 20px rgba(192,20,42,0.05);
+    transform: translateY(-1px);
+  }
+
+  .deploy-btn:hover::before { opacity: 1; }
+
+  .deploy-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 0 8px rgba(192,20,42,0.4);
+  }
+
+  .deploy-btn.deploying {
+    animation: deploy-pulse 0.5s ease;
+  }
+
+  @keyframes deploy-pulse {
+    0% { box-shadow: 0 0 0 rgba(192,20,42,0); }
+    50% { box-shadow: 0 0 40px rgba(192,20,42,0.6); }
+    100% { box-shadow: 0 0 20px rgba(192,20,42,0.2); }
+  }
+
+  .target-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .metric-mini {
+    background: var(--bg-void);
+    border: 1px solid var(--border);
+    padding: 8px;
+  }
+
+  .metric-mini-label {
+    font-size: 8px;
+    color: var(--text-muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .metric-mini-value {
+    font-family: var(--retro);
+    font-size: 20px;
+    color: var(--cyan);
+    line-height: 1;
+  }
+
+  .metric-mini-value.red { color: var(--crimson-bright); }
+  .metric-mini-value.amber { color: var(--amber-bright); }
+
+  .node-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .node-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: var(--bg-void);
+    border: 1px solid var(--border);
+    font-size: 9px;
+    color: var(--text-secondary);
+    letter-spacing: 0.05em;
+    animation: node-appear 0.3s ease;
+  }
+
+  @keyframes node-appear {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .node-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .node-dot.active { background: var(--green); box-shadow: 0 0 5px var(--green); animation: pulse-green 1.5s infinite; }
+  .node-dot.warning { background: var(--amber-bright); box-shadow: 0 0 5px var(--amber-bright); }
+  .node-dot.alert { background: var(--crimson-bright); box-shadow: 0 0 5px var(--crimson-bright); animation: pulse-red 0.8s infinite; }
+
+  /* ─── CENTER: TRACKING WINDOW ─── */
+  .tracking-panel {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tracking-panel .panel-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .graph-container {
+    background: var(--bg-void);
+    border: 1px solid var(--border);
+    position: relative;
+    flex: 1;
+    min-height: 220px;
+    overflow: hidden;
+  }
+
+  .graph-container::before {
+    content: 'TRACKING WINDOW IDLE — DEPLOY SPY NODE TO INITIALIZE';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text-muted);
+    z-index: 1;
+  }
+
+  .graph-container.active::before { display: none; }
+
+  .graph-svg {
+    width: 100%;
+    height: 100%;
+    display: none;
+    position: absolute;
+    inset: 0;
+  }
+
+  .graph-container.active .graph-svg { display: block; }
+
+  .graph-overlay-text {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-size: 8px;
+    color: var(--text-muted);
+    letter-spacing: 0.15em;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .graph-overlay-price {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    font-family: var(--retro);
+    font-size: 22px;
+    color: var(--crimson-bright);
+    z-index: 5;
+    pointer-events: none;
+    display: none;
+  }
+
+  .graph-container.active .graph-overlay-price { display: block; }
+
+  /* ─── STATS ROW ─── */
+  .stats-row {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stats-row .panel-body {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    align-content: start;
+    padding: 12px;
+  }
+
+  .stat-card {
+    background: var(--bg-void);
+    border: 1px solid var(--border);
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--border);
+  }
+
+  .stat-card.alert::after { background: var(--crimson); box-shadow: 0 0 6px var(--crimson); }
+  .stat-card.warn::after { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .stat-card.ok::after { background: var(--green-dim); }
+
+  .stat-label {
+    font-size: 8px;
+    color: var(--text-muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: var(--retro);
+    font-size: 28px;
+    line-height: 1;
+    color: var(--text-primary);
+  }
+
+  .stat-value.red { color: var(--crimson-bright); text-shadow: 0 0 10px rgba(255,26,53,0.4); }
+  .stat-value.amber { color: var(--amber-bright); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.cyan { color: var(--cyan); }
+
+  .stat-delta {
+    font-size: 9px;
+    margin-top: 4px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .stat-delta.down { color: var(--crimson); }
+  .stat-delta.up { color: var(--green); }
+
+  /* ─── RIGHT: INTELLIGENCE LOG ─── */
+  .intel-panel {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .intel-panel .panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .intel-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 12px;
+    position: relative;
+    animation: card-appear 0.4s ease;
+    cursor: default;
+  }
+
+  @keyframes card-appear {
+    from { opacity: 0; transform: translateY(-8px); border-color: var(--crimson); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .intel-card.critical {
+    border-color: var(--crimson-dim);
+    background: linear-gradient(135deg, #0d0608, #10080c);
+  }
+
+  .intel-card.critical::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--crimson);
+    box-shadow: 0 0 8px var(--crimson);
+  }
+
+  .intel-card.info {
+    border-color: var(--border);
+  }
+
+  .intel-card.info::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--cyan-dim);
+  }
+
+  .intel-card.success::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--green-dim);
+  }
+
+  .intel-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .intel-severity {
+    font-size: 8px;
+    font-family: var(--display);
+    letter-spacing: 0.2em;
+    font-weight: 600;
+    padding: 2px 6px;
+    text-transform: uppercase;
+  }
+
+  .intel-severity.critical { background: var(--crimson-dim); color: var(--crimson-bright); }
+  .intel-severity.info { background: var(--cyan-dim); color: var(--cyan); }
+  .intel-severity.success { background: var(--green-dim); color: var(--green); }
+
+  .intel-time {
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .intel-title {
+    font-size: 10px;
+    color: var(--text-danger);
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    font-weight: bold;
+  }
+
+  .intel-card.info .intel-title { color: var(--cyan); }
+  .intel-card.success .intel-title { color: var(--green); }
+
+  .intel-body {
+    font-size: 9px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    letter-spacing: 0.03em;
+    margin-bottom: 10px;
+  }
+
+  .intel-body strong {
+    color: var(--text-primary);
+    font-weight: normal;
+  }
+
+  .intel-body .highlight {
+    color: var(--crimson-bright);
+    font-weight: bold;
+  }
+
+  .action-btn {
+    background: linear-gradient(135deg, #050d03, #0a1a07);
+    border: 1px solid var(--green-dim);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    padding: 8px 10px;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .action-btn::before {
+    content: '▶ ';
+    color: var(--green);
+    font-size: 8px;
+  }
+
+  .action-btn:hover {
+    background: linear-gradient(135deg, #0a1a07, #142a0e);
+    border-color: var(--green);
+    box-shadow: 0 0 12px rgba(10,255,110,0.15);
+    color: #5fffa0;
+  }
+
+  .action-btn:active {
+    transform: scale(0.99);
+  }
+
+  .action-btn.executing {
+    animation: execute-flash 0.6s ease;
+    pointer-events: none;
+  }
+
+  @keyframes execute-flash {
+    0% { background: var(--green-dim); color: var(--green); }
+    30% { background: rgba(10,255,110,0.3); color: white; border-color: var(--green); }
+    100% { background: linear-gradient(135deg, #050d03, #0a1a07); }
+  }
+
+  .sku-data {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin: 8px 0;
+  }
+
+  .sku-row {
+    font-size: 8px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .sku-row span {
+    color: var(--text-primary);
+  }
+
+  .log-placeholder {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    padding: 30px 0;
+    border: 1px dashed var(--border);
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes draw-line {
+    from { stroke-dashoffset: 2000; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .blink { animation: blink 1s step-end infinite; }
+
+  .scan-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0,212,255,0.4), transparent);
+    animation: scan 3s linear infinite;
+    pointer-events: none;
+    top: 0;
+  }
+
+  @keyframes scan {
+    from { top: 0; opacity: 0.8; }
+    to { top: 100%; opacity: 0.1; }
+  }
+
+  /* ─── CORNER DECORATIONS ─── */
+  .corner-dec {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .corner-dec.tl { top: 4px; left: 4px; border-top: 1px solid var(--cyan); border-left: 1px solid var(--cyan); }
+  .corner-dec.tr { top: 4px; right: 4px; border-top: 1px solid var(--cyan); border-right: 1px solid var(--cyan); }
+  .corner-dec.bl { bottom: 4px; left: 4px; border-bottom: 1px solid var(--cyan); border-left: 1px solid var(--cyan); }
+  .corner-dec.br { bottom: 4px; right: 4px; border-bottom: 1px solid var(--cyan); border-right: 1px solid var(--cyan); }
+
+  .sep {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 8px 0;
+  }
+
+  .mini-ticker {
+    font-family: var(--retro);
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .mini-ticker span.up { color: var(--green); }
+  .mini-ticker span.dn { color: var(--crimson); }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    margin-top: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--crimson);
+    transition: width 0.5s ease;
+    box-shadow: 0 0 6px var(--crimson);
+  }
+
+  .alert-banner {
+    background: linear-gradient(90deg, var(--crimson-dim), transparent);
+    border-left: 3px solid var(--crimson);
+    padding: 8px 12px;
+    font-size: 9px;
+    color: var(--crimson-bright);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: none;
+    animation: slide-in 0.3s ease;
+  }
+
+  .alert-banner.visible { display: block; }
+
+  @keyframes slide-in {
+    from { transform: translateX(-20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* scrollbar global */
+  * { scrollbar-width: thin; scrollbar-color: var(--border-glow) var(--bg-void); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <svg class="logo-icon" viewBox="0 0 36 36" fill="none">
+      <circle cx="18" cy="18" r="10" stroke="#c0142a" stroke-width="1.5" fill="none"/>
+      <circle cx="18" cy="18" r="5" stroke="#00d4ff" stroke-width="1" fill="none"/>
+      <circle cx="18" cy="18" r="1.5" fill="#c0142a"/>
+      <line x1="18" y1="2" x2="18" y2="8" stroke="#c0142a" stroke-width="1"/>
+      <line x1="18" y1="28" x2="18" y2="34" stroke="#c0142a" stroke-width="1"/>
+      <line x1="2" y1="18" x2="8" y2="18" stroke="#c0142a" stroke-width="1"/>
+      <line x1="28" y1="18" x2="34" y2="18" stroke="#c0142a" stroke-width="1"/>
+      <line x1="10" y1="10" x2="14" y2="14" stroke="#00d4ff" stroke-width="0.8" opacity="0.6"/>
+    </svg>
+    <div>
+      <div class="logo-text"><span>Spy</span>Glass <span style="color:var(--cyan)">Ecom</span></div>
+      <div class="logo-sub">Competitive Intelligence Platform v4.1.9</div>
+    </div>
+  </div>
+  <div class="header-status">
+    <span><span class="status-dot"></span>NETWORK SECURE</span>
+    <span><span class="status-dot red" id="threat-dot"></span><span id="threat-label">THREAT DETECTED</span></span>
+    <div class="header-clock" id="clock">00:00:00</div>
+    <div class="classification">TOP SECRET</div>
+  </div>
+</header>
+
+<!-- MAIN GRID -->
+<div class="main">
+
+  <!-- ══ LEFT: CONTROL CENTER ══ -->
+  <div class="panel control-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" stroke="#6a8a9a" stroke-width="1" fill="none"/><rect x="3" y="3" width="4" height="4" fill="#6a8a9a"/></svg>
+        Control Center
+        <span class="badge">OPS</span>
+      </div>
+    </div>
+    <div class="panel-body">
+
+      <div class="field-group">
+        <div class="field-label">// Target Endpoint URL</div>
+        <input type="text" class="field-input" id="target-url" placeholder="https://competitor.com/product/..." value="https://rival-store.com/p/bluetooth-headphones-sku-BH991X">
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">// Tracking Mode</div>
+        <select class="field-select">
+          <option>PRICE_SURVEILLANCE</option>
+          <option>INVENTORY_WATCH</option>
+          <option>PROMOTION_DETECT</option>
+          <option>SEO_RANK_TRACK</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">// Scan Interval</div>
+        <select class="field-select">
+          <option>REALTIME (30s)</option>
+          <option>HIGH_FREQ (2m)</option>
+          <option>STANDARD (15m)</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">// Alert Threshold</div>
+        <input type="text" class="field-input" placeholder="e.g. -10%" value="-5%">
+      </div>
+
+      <button class="deploy-btn" id="deploy-btn" onclick="deploySpyNode()">
+        ⬡ Deploy Spy Node
+      </button>
+
+      <hr class="sep">
+
+      <div class="field-label">// Active Nodes</div>
+      <div class="node-list" id="node-list">
+        <div class="node-item">
+          <div class="node-dot active"></div>
+          <span>amz://ASIN-B09X2RV4KL — AUDIO</span>
+        </div>
+        <div class="node-item">
+          <div class="node-dot warning"></div>
+          <span>ebay://item/305812774 — TECH</span>
+        </div>
+      </div>
+
+      <hr class="sep">
+
+      <div class="field-label">// Target Metrics</div>
+      <div class="target-metrics">
+        <div class="metric-mini">
+          <div class="metric-mini-label">Nodes</div>
+          <div class="metric-mini-value" id="node-count">2</div>
+        </div>
+        <div class="metric-mini">
+          <div class="metric-mini-label">Alerts</div>
+          <div class="metric-mini-value red" id="alert-count">1</div>
+        </div>
+        <div class="metric-mini">
+          <div class="metric-mini-label">Uptime</div>
+          <div class="metric-mini-value cyan">99%</div>
+        </div>
+        <div class="metric-mini">
+          <div class="metric-mini-label">Scans/h</div>
+          <div class="metric-mini-value amber" id="scan-count">142</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ CENTER TOP: TRACKING WINDOW ══ -->
+  <div class="panel tracking-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><polyline points="0,8 3,4 5,6 7,2 10,5" stroke="#6a8a9a" stroke-width="1.2" fill="none"/></svg>
+        Live Price Tracking — SKU Variant Monitor
+        <span class="badge">LIVE</span>
+      </div>
+      <div style="font-size:9px; color:var(--text-muted); letter-spacing:0.1em;" id="tracking-status">STANDBY</div>
+    </div>
+
+    <div class="alert-banner" id="alert-banner">
+      ⚠ CRITICAL THRESHOLD BREACH — PRICE DELTA EXCEEDS MARGIN TOLERANCE — COUNTERMEASURES AVAILABLE
+    </div>
+
+    <div class="panel-body" style="height: calc(100% - 41px);">
+      <div class="graph-container" id="graph-container">
+        <div class="corner-dec tl"></div>
+        <div class="corner-dec tr"></div>
+        <div class="corner-dec bl"></div>
+        <div class="corner-dec br"></div>
+        <div class="scan-line" id="scan-line" style="display:none"></div>
+        <div class="graph-overlay-text" id="graph-label"></div>
+        <div class="graph-overlay-price" id="graph-price"></div>
+        <svg class="graph-svg" id="graph-svg" viewBox="0 0 600 200" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.12"/>
+              <stop offset="100%" stop-color="#00d4ff" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="dropGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c0142a" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#c0142a" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Grid lines -->
+          <line x1="0" y1="50" x2="600" y2="50" stroke="#1a2230" stroke-width="1"/>
+          <line x1="0" y1="100" x2="600" y2="100" stroke="#1a2230" stroke-width="1"/>
+          <line x1="0" y1="150" x2="600" y2="150" stroke="#1a2230" stroke-width="1"/>
+          <line x1="100" y1="0" x2="100" y2="200" stroke="#1a2230" stroke-width="1"/>
+          <line x1="200" y1="0" x2="200" y2="200" stroke="#1a2230" stroke-width="1"/>
+          <line x1="300" y1="0" x2="300" y2="200" stroke="#1a2230" stroke-width="1"/>
+          <line x1="400" y1="0" x2="400" y2="200" stroke="#1a2230" stroke-width="1"/>
+          <line x1="500" y1="0" x2="500" y2="200" stroke="#1a2230" stroke-width="1"/>
+          <!-- Price labels -->
+          <text x="4" y="48" fill="#3a5060" font-family="Share Tech Mono" font-size="8">$149</text>
+          <text x="4" y="98" fill="#3a5060" font-family="Share Tech Mono" font-size="8">$134</text>
+          <text x="4" y="148" fill="#3a5060" font-family="Share Tech Mono" font-size="8">$119</text>
+          <!-- Area fills -->
+          <path id="area-stable" d="" fill="url(#areaGrad)"/>
+          <path id="area-drop" d="" fill="url(#dropGrad)"/>
+          <!-- Baseline reference -->
+          <line id="baseline" x1="0" y1="80" x2="600" y2="80" stroke="#1e4060" stroke-width="1" stroke-dasharray="4,4"/>
+          <!-- Main price line -->
+          <path id="price-line-stable" d="" stroke="#00d4ff" stroke-width="2" fill="none" filter="url(#glow)" stroke-dasharray="2000" stroke-dashoffset="2000"/>
+          <!-- Drop segment -->
+          <path id="price-line-drop" d="" stroke="#c0142a" stroke-width="2.5" fill="none" filter="url(#glow)" stroke-dasharray="2000" stroke-dashoffset="2000"/>
+          <!-- Alert marker -->
+          <g id="alert-marker" opacity="0">
+            <line id="alert-vline" x1="380" y1="0" x2="380" y2="200" stroke="#c0142a" stroke-width="1" stroke-dasharray="3,3"/>
+            <polygon id="alert-tri" points="380,90 373,78 387,78" fill="#c0142a"/>
+            <text id="alert-tag" x="385" y="76" fill="#ff1a35" font-family="Share Tech Mono" font-size="9">-15% DROP</text>
+          </g>
+          <!-- Live cursor dot -->
+          <circle id="live-dot" cx="600" cy="140" r="4" fill="#c0142a" opacity="0">
+            <animate attributeName="r" values="4;7;4" dur="1.2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;0.5;1" dur="1.2s" repeatCount="indefinite"/>
+          </circle>
+        </svg>
+      </div>
+
+      <div class="mini-ticker" id="mini-ticker" style="display:none">
+        SCANNING: <span class="dn" id="ticker-url"></span> &nbsp;|&nbsp; INTERVAL: 30s &nbsp;|&nbsp; LAST_SCAN: <span class="up" id="ticker-time">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CENTER BOTTOM: STATS ══ -->
+  <div class="panel stats-row">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><rect x="0" y="5" width="2" height="5" fill="#6a8a9a"/><rect x="3" y="3" width="2" height="7" fill="#6a8a9a"/><rect x="6" y="1" width="2" height="9" fill="#6a8a9a"/></svg>
+        Margin Intelligence — Statistical Overlay
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="stat-card ok">
+        <div class="stat-label">Your Price</div>
+        <div class="stat-value cyan">$141</div>
+        <div class="stat-delta">BH-991X HEADSET</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:70%; background:var(--cyan); box-shadow:0 0 6px var(--cyan)"></div></div>
+      </div>
+      <div class="stat-card alert" id="comp-card">
+        <div class="stat-label">Competitor</div>
+        <div class="stat-value red" id="comp-price">$149</div>
+        <div class="stat-delta down" id="comp-delta">MONITORING...</div>
+        <div class="progress-bar"><div class="progress-fill" id="comp-bar" style="width:80%"></div></div>
+      </div>
+      <div class="stat-card warn" id="margin-card">
+        <div class="stat-label">Price Gap</div>
+        <div class="stat-value amber" id="price-gap">$8</div>
+        <div class="stat-delta" id="gap-status">YOU CHEAPER</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:30%; background:var(--amber); box-shadow:0 0 6px var(--amber)"></div></div>
+      </div>
+      <div class="stat-card" id="velocity-card">
+        <div class="stat-label">Price Velocity</div>
+        <div class="stat-value" id="velocity-val">0.0%</div>
+        <div class="stat-delta" id="velocity-status">24H CHANGE</div>
+        <div class="progress-bar"><div class="progress-fill" id="velocity-bar" style="width:10%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT: INTELLIGENCE LOG ══ -->
+  <div class="panel intel-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="1.5" fill="#6a8a9a"/><rect x="1" y="4" width="6" height="1.5" fill="#6a8a9a"/><rect x="1" y="7" width="7" height="1.5" fill="#6a8a9a"/></svg>
+        Intelligence Log Feed
+        <span class="badge" id="log-count-badge">2 EVENT</span>
+      </div>
+    </div>
+    <div class="panel-body" id="intel-log">
+
+      <!-- Static seed entries -->
+      <div class="intel-card info">
+        <div class="intel-card-header">
+          <span class="intel-severity info">INFO</span>
+          <span class="intel-time">04:12:09 UTC</span>
+        </div>
+        <div class="intel-title">Spy Node Initialized</div>
+        <div class="intel-body">Node #01 successfully deployed against target <strong>amazon.com/dp/B09X</strong>. Baseline price fingerprint established. Monitoring active on variant pool: <strong>4 SKUs</strong>.</div>
+      </div>
+
+      <div class="intel-card info">
+        <div class="intel-card-header">
+          <span class="intel-severity info">INFO</span>
+          <span class="intel-time">04:15:47 UTC</span>
+        </div>
+        <div class="intel-title">Price Stable — No Action Required</div>
+        <div class="intel-body">Target SKU price holding at <strong>$149.00</strong>. Delta within tolerance band <strong>±2.5%</strong>. Competitive margin favorable.</div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getUTCHours()).padStart(2,'0');
+  const m = String(now.getUTCMinutes()).padStart(2,'0');
+  const s = String(now.getUTCSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Scan counter
+let scanCount = 142;
+setInterval(() => {
+  scanCount += Math.floor(Math.random() * 3);
+  document.getElementById('scan-count').textContent = scanCount;
+}, 8000);
+
+// ── DEPLOY SPY NODE ──
+let deployCount = 2;
+let hasDeployed = false;
+
+function getUTCTime() {
+  const now = new Date();
+  return now.toUTCString().split(' ')[4] + ' UTC';
+}
+
+function deploySpyNode() {
+  const url = document.getElementById('target-url').value.trim();
+  if (!url) return;
+
+  const btn = document.getElementById('deploy-btn');
+  btn.classList.add('deploying');
+  btn.textContent = '⟳ INITIALIZING NODE...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    activateTracking(url);
+    addIntelCard_NodeDeploy(url);
+    addNode(url);
+
+    setTimeout(() => {
+      triggerPriceDrop();
+    }, 2200);
+
+    btn.textContent = '⬡ Deploy Spy Node';
+    btn.disabled = false;
+    btn.classList.remove('deploying');
+  }, 900);
+}
+
+function activateTracking(url) {
+  const container = document.getElementById('graph-container');
+  const svg = document.getElementById('graph-svg');
+  const scanLine = document.getElementById('scan-line');
+  const miniTicker = document.getElementById('mini-ticker');
+  const trackingStatus = document.getElementById('tracking-status');
+
+  container.classList.add('active');
+  scanLine.style.display = 'block';
+  miniTicker.style.display = 'block';
+  document.getElementById('ticker-url').textContent = url.length > 38 ? url.substr(0, 38) + '...' : url;
+  trackingStatus.textContent = 'ACTIVE — TRACKING';
+  trackingStatus.style.color = 'var(--green)';
+
+  // Draw stable part of line
+  const stablePath = 'M 0,75 C 40,72 80,78 120,74 C 160,70 200,76 240,73 C 280,70 320,74 360,72 C 370,71 375,71 380,71';
+  const stableArea = 'M 0,75 C 40,72 80,78 120,74 C 160,70 200,76 240,73 C 280,70 320,74 360,72 C 370,71 375,71 380,71 L 380,200 L 0,200 Z';
+
+  document.getElementById('price-line-stable').setAttribute('d', stablePath);
+  document.getElementById('area-stable').setAttribute('d', stableArea);
+
+  const stableLine = document.getElementById('price-line-stable');
+  stableLine.style.animation = 'none';
+  stableLine.getBoundingClientRect();
+  stableLine.style.strokeDasharray = '2000';
+  stableLine.style.strokeDashoffset = '2000';
+  stableLine.style.transition = 'stroke-dashoffset 1.2s ease';
+  setTimeout(() => { stableLine.style.strokeDashoffset = '0'; }, 50);
+
+  document.getElementById('graph-label').textContent = 'SKU: BH-991X  |  BASE: $149.00  |  TRACKING LIVE';
+  document.getElementById('graph-price').textContent = '$149.00';
+
+  // Update ticker time
+  setInterval(() => {
+    document.getElementById('ticker-time').textContent = getUTCTime();
+  }, 30000);
+  document.getElementById('ticker-time').textContent = getUTCTime();
+}
+
+function triggerPriceDrop() {
+  // Draw the drop segment
+  const dropPath = 'M 380,71 C 390,75 400,100 420,125 C 440,142 460,140 490,138 C 520,136 550,137 600,139';
+  const dropArea = 'M 380,71 C 390,75 400,100 420,125 C 440,142 460,140 490,138 C 520,136 550,137 600,139 L 600,200 L 380,200 Z';
+
+  document.getElementById('price-line-drop').setAttribute('d', dropPath);
+  document.getElementById('area-drop').setAttribute('d', dropArea);
+
+  const dropLine = document.getElementById('price-line-drop');
+  dropLine.style.animation = 'none';
+  dropLine.getBoundingClientRect();
+  dropLine.style.strokeDasharray = '2000';
+  dropLine.style.strokeDashoffset = '2000';
+  dropLine.style.transition = 'stroke-dashoffset 1.0s ease';
+  setTimeout(() => { dropLine.style.strokeDashoffset = '0'; }, 50);
+
+  // Show alert marker
+  const marker = document.getElementById('alert-marker');
+  setTimeout(() => {
+    marker.style.opacity = '1';
+    marker.style.transition = 'opacity 0.3s';
+  }, 800);
+
+  // Show live dot
+  document.getElementById('live-dot').style.opacity = '1';
+
+  // Update price display
+  setTimeout(() => {
+    document.getElementById('graph-price').textContent = '$126.65';
+    document.getElementById('graph-price').style.color = 'var(--crimson-bright)';
+    document.getElementById('graph-price').style.textShadow = '0 0 12px rgba(255,26,53,0.5)';
+  }, 900);
+
+  // Update stats
+  setTimeout(() => {
+    document.getElementById('comp-price').textContent = '$126.65';
+    document.getElementById('comp-delta').textContent = '▼ -15.0% DROP';
+    document.getElementById('comp-bar').style.width = '60%';
+
+    document.getElementById('price-gap').textContent = '-$14.35';
+    document.getElementById('price-gap').className = 'stat-value red';
+    document.getElementById('gap-status').textContent = 'YOU PRICIER NOW';
+    document.getElementById('gap-status').className = 'stat-delta down';
+
+    document.getElementById('velocity-val').textContent = '-15.0%';
+    document.getElementById('velocity-val').className = 'stat-value red';
+    document.getElementById('velocity-status').textContent = '⚠ BREACH DETECTED';
+    document.getElementById('velocity-status').className = 'stat-delta down';
+    document.getElementById('velocity-bar').style.width = '85%';
+    document.getElementById('velocity-bar').style.background = 'var(--crimson)';
+
+    document.getElementById('alert-banner').classList.add('visible');
+    document.getElementById('alert-count').textContent = parseInt(document.getElementById('alert-count').textContent) + 1;
+  }, 1000);
+
+  // Add critical intel card
+  setTimeout(() => {
+    addIntelCard_PriceDrop();
+  }, 1400);
+}
+
+function addNode(url) {
+  deployCount++;
+  const list = document.getElementById('node-list');
+  const short = url.replace(/https?:\/\//,'').split('/')[0];
+  const cat = ['AUDIO','TECH','HOME','APPAREL'][Math.floor(Math.random()*4)];
+  const item = document.createElement('div');
+  item.className = 'node-item';
+  item.innerHTML = `<div class="node-dot alert"></div><span>${short.substr(0,22)} — ${cat}</span>`;
+  list.appendChild(item);
+  document.getElementById('node-count').textContent = deployCount;
+  document.getElementById('log-count-badge').textContent = (parseInt(document.getElementById('log-count-badge').textContent) + 2) + ' EVENT';
+}
+
+function addIntelCard_NodeDeploy(url) {
+  const log = document.getElementById('intel-log');
+  const short = url.length > 42 ? url.substr(0,42)+'…' : url;
+  const card = document.createElement('div');
+  card.className = 'intel-card info';
+  card.innerHTML = `
+    <div class="intel-card-header">
+      <span class="intel-severity info">INFO</span>
+      <span class="intel-time">${getUTCTime()}</span>
+    </div>
+    <div class="intel-title">Spy Node Deployed Successfully</div>
+    <div class="intel-body">
+      New surveillance node activated. Target endpoint: <strong>${short}</strong><br>
+      Price baseline fingerprint in progress. Scan interval set to <strong>30s</strong>.
+      Monitoring <strong>variant pool</strong> across all SKUs.
+    </div>
+  `;
+  log.insertBefore(card, log.firstChild);
+}
+
+function addIntelCard_PriceDrop() {
+  const log = document.getElementById('intel-log');
+  const card = document.createElement('div');
+  card.className = 'intel-card critical';
+  card.innerHTML = `
+    <div class="intel-card-header">
+      <span class="intel-severity critical">CRITICAL</span>
+      <span class="intel-time">${getUTCTime()}</span>
+    </div>
+    <div class="intel-title">⚠ Price Optimization Margin Breached</div>
+    <div class="intel-body">
+      Competitor executed a <span class="highlight">-15% structural price reduction</span> on target variant SKU.<br>
+      Price optimization margin <strong>breached</strong>. Your listing is now <strong>$14.35 above</strong> competitor threshold.<br><br>
+      <div class="sku-data">
+        <div class="sku-row">SKU: <span>BH-991X-BLK-32</span></div>
+        <div class="sku-row">PLATFORM: <span>RIVAL-STORE</span></div>
+        <div class="sku-row">WAS: <span>$149.00</span></div>
+        <div class="sku-row">NOW: <span style="color:var(--crimson-bright)">$126.65</span></div>
+        <div class="sku-row">DELTA: <span style="color:var(--crimson-bright)">-15.0%</span></div>
+        <div class="sku-row">YOUR PRICE: <span>$141.00</span></div>
+      </div>
+      <br>Immediate countermeasure recommended to preserve conversion rate and market share position.
+    </div>
+    <button class="action-btn" id="balance-btn" onclick="executeBalance(this)">
+      Execute Automated Price Balance Action
+    </button>
+  `;
+  log.insertBefore(card, log.firstChild);
+
+  // Scroll into view
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function executeBalance(btn) {
+  btn.classList.add('executing');
+  btn.textContent = '  EXECUTING PRICE BALANCE...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    const log = document.getElementById('intel-log');
+    const successCard = document.createElement('div');
+    successCard.className = 'intel-card success';
+    successCard.innerHTML = `
+      <div class="intel-card-header">
+        <span class="intel-severity success">SUCCESS</span>
+        <span class="intel-time">${getUTCTime()}</span>
+      </div>
+      <div class="intel-title">Price Balance Action Executed</div>
+      <div class="intel-body">
+        Automated repricing deployed. SKU <strong>BH-991X-BLK-32</strong> price adjusted to <strong style="color:var(--green)">$124.99</strong> — <strong style="color:var(--green)">$1.66 below competitor</strong>.<br><br>
+        Repricing engine locked. Margin floor protection active. Buy Box recapture ETA: <strong>~4 minutes</strong>.
+      </div>
+    `;
+    log.insertBefore(successCard, log.firstChild);
+    document.getElementById('alert-banner').style.background = 'linear-gradient(90deg, var(--green-dim), transparent)';
+    document.getElementById('alert-banner').style.borderColor = 'var(--green)';
+    document.getElementById('alert-banner').style.color = 'var(--green)';
+    document.getElementById('alert-banner').textContent = '✓ PRICE BALANCE EXECUTED — BUY BOX RECAPTURE IN PROGRESS — MARGIN FLOOR ACTIVE';
+  }, 1500);
+}
+</script>
+</body>
+</html>
